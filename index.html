@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>船长行动与能力跃迁看板</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #52525b;
+      --subtle: #71717a;
+      --border: #e4e4e7;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --todo-bg: #f4f4f5;
+      --todo-fg: #52525b;
+      --chat-bg: #fffbeb;
+      --chat-fg: #b45309;
+      --ok-bg: #ecfdf5;
+      --ok-fg: #047857;
+      --doing-bg: #eef2ff;
+      --doing-fg: #4338ca;
+      --done-bg: #f0fdf4;
+      --done-fg: #15803d;
+      --hold-bg: #fef2f2;
+      --hold-fg: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+    .desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    button {
+      padding: 7px 12px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: #cbd5e1; background: #fafafa; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { background: transparent; color: var(--muted); font-size: 12px; padding: 5px 9px; }
+    .btn-copy {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+      color: var(--accent);
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    .btn-copy:hover { background: #dbeafe; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 540px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .stat-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .stat-num { font-size: 18px; font-weight: 700; }
+    .stat-label { font-size: 12px; color: var(--subtle); margin-top: 2px; }
+
+    .add-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1.3fr 1.3fr 0.9fr 1fr 1.5fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 1024px) { .add-panel { grid-template-columns: 1fr; } }
+    input, select, textarea { padding: 8px 10px; width: 100%; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .chip.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(345px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card.is-done {
+      border-color: #bbf7d0;
+      background: #fcfffd;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .cat {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .kind-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 500;
+    }
+    .kind-action {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .status-sel {
+      width: auto;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+    .st-todo  { background: var(--todo-bg); color: var(--todo-fg); }
+    .st-chat  { background: var(--chat-bg); color: var(--chat-fg); }
+    .st-ok    { background: var(--ok-bg); color: var(--ok-fg); }
+    .st-doing { background: var(--doing-bg); color: var(--doing-fg); }
+    .st-done  { background: var(--done-bg); color: var(--done-fg); }
+    .st-hold  { background: var(--hold-bg); color: var(--hold-fg); }
+
+    .title { font-size: 15px; font-weight: 700; margin-top: 8px; }
+    .summary { font-size: 13px; color: var(--muted); margin-top: 5px; }
+    .next-box {
+      background: #fafafa;
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .reflection-box {
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .reflection-box.highlight {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .reflection-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .reflection-box.highlight .reflection-head { color: #166534; }
+    .reflection-input {
+      width: 100%;
+      min-height: 58px;
+      resize: vertical;
+      font-size: 12px;
+      line-height: 1.5;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #fff;
+    }
+    .reflection-saved {
+      font-size: 12px;
+      color: var(--text);
+      white-space: pre-wrap;
+      background: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px dashed #cbd5e1;
+    }
+    .btn-mini {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <h1>船长行动与能力跃迁看板</h1>
+      <div class="desc">视图壳子 · 数据完全由浏览器 localStorage（Key: <code>captain_board_data_v1</code>）驱动</div>
+    </div>
+    <div class="toolbar-right">
+      <button onclick="exportJson()">导出 JSON</button>
+      <button onclick="document.getElementById('importFile').click()">导入 JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJson(event)" />
+      <button class="btn-ghost" onclick="clearBoard()">清空本地数据</button>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBar"></div>
+
+  <div class="add-panel">
+    <input id="titleInput" placeholder="新念头 / 行动 / 书名" />
+    <select id="catInput">
+      <option value="精力与身心底盘">精力与身心底盘</option>
+      <option value="结构拆解与系统构建">结构拆解与系统构建</option>
+      <option value="杠杆变现与闭环验证">杠杆变现与闭环验证</option>
+      <option value="边界掌控与决策校准">边界掌控与决策校准</option>
+    </select>
+    <select id="kindInput">
+      <option value="行动/念头">行动/念头</option>
+      <option value="书单/素材">书单/素材</option>
+    </select>
+    <select id="statusInput">
+      <option value="todo">⏳ 没开始</option>
+      <option value="chat">💬 还没细聊</option>
+      <option value="ok">✅ 意见 OK · 待推进</option>
+      <option value="doing">🔥 进行中</option>
+      <option value="done">🎉 已完成（待写感受）</option>
+      <option value="hold">⏸️ 暂缓/不做</option>
+    </select>
+    <input id="nextInput" placeholder="目的 / 下一步动作" />
+    <button class="btn-primary" onclick="addItem()">+ 添加</button>
+  </div>
+
+  <div class="filter-row">
+    <div class="filters" id="catBar"></div>
+    <div class="filters" id="kindBar"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'captain_board_data_v1';
+
+  const STATUS_META = {
+    todo:  { label: '⏳ 没开始', cls: 'st-todo' },
+    chat:  { label: '💬 还没细聊', cls: 'st-chat' },
+    ok:    { label: '✅ 意见 OK · 待推进', cls: 'st-ok' },
+    doing: { label: '🔥 进行中', cls: 'st-doing' },
+    done:  { label: '🎉 已完成', cls: 'st-done' },
+    hold:  { label: '⏸️ 暂缓/不做', cls: 'st-hold' }
+  };
+
+  let items = loadItems();
+  let statusFilter = 'ALL';
+  let catFilter = 'ALL';
+  let kindFilter = 'ALL';
+
+  function loadItems() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveItems() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function renderStats() {
+    const defs = [
+      { key: 'ALL',   num: items.length, label: '全部条目' },
+      { key: 'todo',  num: items.filter(i => i.status === 'todo').length,  label: '⏳ 没开始' },
+      { key: 'doing', num: items.filter(i => i.status === 'doing').length, label: '🔥 进行中' },
+      { key: 'ok',    num: items.filter(i => i.status === 'ok').length,    label: '✅ 意见 OK' },
+      { key: 'chat',  num: items.filter(i => i.status === 'chat').length,  label: '💬 还没细聊' },
+      { key: 'done',  num: items.filter(i => i.status === 'done').length,  label: '🎉 已完成' }
+    ];
+    document.getElementById('statsBar').innerHTML = defs.map(d => `
+      <div class="stat-card ${statusFilter === d.key ? 'active' : ''}" onclick="toggleStatusFilter('${d.key}')">
+        <div class="stat-num">${d.num}</div>
+        <div class="stat-label">${d.label}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderFilters() {
+    const cats = ['ALL', '精力与身心底盘', '结构拆解与系统构建', '杠杆变现与闭环验证', '边界掌控与决策校准'];
+    document.getElementById('catBar').innerHTML
